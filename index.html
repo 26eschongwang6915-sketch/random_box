@@ -3,27 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>숫자 랜덤박스</title>
+<title>배수 랜덤박스</title>
 <style>
 body { font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f0f2f5; }
 .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 320px; }
-.box { font-size: 90px; margin: 20px 0; user-select: none; }
+.input-group { margin-bottom: 15px; }
+.input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold; }
+.input-group input { width: 100%; padding: 10px; font-size: 18px; text-align: center; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-weight: bold; }
+.input-group input:focus { border-color: #4f46e5; outline: none; }
+.box { font-size: 85px; margin: 15px 0; user-select: none; }
 .box.shake { animation: shake 0.5s infinite; }
 @keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }
-button { background-color: #4f46e5; color: white; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%; }
+.btn-group { display: flex; gap: 8px; }
+button { background-color: #4f46e5; color: white; border: none; padding: 12px 16px; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer; flex: 2; }
 button:hover { background-color: #4338ca; }
 button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
-.result { margin-top: 20px; font-size: 28px; font-weight: bold; color: #4f46e5; min-height: 40px; }
-.history { margin-top: 25px; text-align: left; font-size: 14px; color: #666; border-top: 1px solid #eee; padding-top: 15px; max-height: 150px; overflow-y: auto; }
-.history ul { padding-left: 20px; margin: 5px 0 0 0; }
+.end-btn { background-color: #ef4444; flex: 1; }
+.end-btn:hover { background-color: #dc2626; }
+.end-btn:disabled { background-color: #fca5a5; }
+.result { margin-top: 20px; font-size: 26px; font-weight: bold; color: #4f46e5; min-height: 55px; line-height: 1.4; }
+.sub-result { font-size: 15px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
+.countdown-text { font-size: 13px; color: #ef4444; font-weight: bold; display: block; margin-top: 6px; }
+.history { margin-top: 20px; text-align: left; font-size: 13px; color: #666; border-top: 1px solid #eee; padding-top: 15px; max-height: 150px; overflow-y: auto; }
+.history ul { padding-left: 18px; margin: 5px 0 0 0; }
+.history li { margin-bottom: 4px; }
 </style>
 </head>
 <body>
 <div class="container">
-  <h2>🎲 숫자 랜덤박스</h2>
+  <h2>🎲 배수 랜덤박스</h2>
+  
+  <div class="input-group">
+    <label for="baseNumber">기본 숫자 입력 (최대 50)</label>
+    <input type="number" id="baseNumber" value="5" min="0" max="50" placeholder="숫자 입력 (최대 50)">
+  </div>
+
   <div id="box" class="box">📦</div>
-  <button type="button" id="drawBtn">박스 열기!</button>
-  <div id="result" class="result">버튼을 눌러주세요</div>
+  
+  <div class="btn-group">
+    <button type="button" id="drawBtn">박스 열기!</button>
+    <button type="button" id="endBtn" class="end-btn">끝내기</button>
+  </div>
+  
+  <div id="result" class="result">숫자를 적고 눌러주세요</div>
+  
   <div class="history">
     <strong>📜 최근 뽑기 기록</strong>
     <ul id="historyList"></ul>
@@ -31,34 +54,108 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
 </div>
 
 <script>
-const numbers = [0, 0, 0, 0.2, 0.2, 0.2, 0.4, 0.6, 0.6, 0.8, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 1.8, 2.0];
+const multipliers = [0, 0, 0, 0.2, 0.2, 0.2, 0.4, 0.6, 0.6, 0.8, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 1.8, 2.0];
 const btn = document.getElementById('drawBtn');
+const endBtn = document.getElementById('endBtn');
 const box = document.getElementById('box');
 const resultDiv = document.getElementById('result');
 const list = document.getElementById('historyList');
+const baseInput = document.getElementById('baseNumber');
+
+let totalCount = 0;
+let totalSum = 0;
 
 btn.addEventListener('click', function() {
+  let baseVal = parseFloat(baseInput.value);
+  
+  if (isNaN(baseVal)) {
+    alert("먼저 기본 숫자를 입력해주세요!");
+    baseInput.focus();
+    return;
+  }
+
+  if (baseVal > 50) {
+    alert("최대 50까지만 입력할 수 있습니다. 50으로 자동 변경됩니다.");
+    baseVal = 50;
+    baseInput.value = 50;
+  } else if (baseVal < 0) {
+    alert("0 이상의 숫자를 입력해주세요.");
+    baseVal = 0;
+    baseInput.value = 0;
+  }
+
   btn.disabled = true;
+  endBtn.disabled = true;
+  baseInput.disabled = true;
   box.textContent = "🎁";
   box.classList.add('shake');
-  resultDiv.textContent = "두근두근...";
-  resultDiv.style.fontSize = "20px";
+  resultDiv.innerHTML = "<span style='font-size:20px;'>두근두근...</span>";
 
   setTimeout(function() {
     box.classList.remove('shake');
     box.textContent = "🎊";
-    const randomIndex = Math.floor(Math.random() * numbers.length);
-    const picked = numbers[randomIndex];
-    const displayValue = picked === 0 ? "0" : picked.toFixed(1);
+    
+    const randomIndex = Math.floor(Math.random() * multipliers.length);
+    const pickedMultiplier = multipliers[randomIndex];
+    const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
+    
+    const finalRaw = baseVal * pickedMultiplier;
+    const finalValue = Number.isInteger(finalRaw) ? finalRaw : parseFloat(finalRaw.toFixed(2));
 
-    resultDiv.style.fontSize = "32px";
-    resultDiv.textContent = displayValue;
+    totalCount += 1;
+    totalSum = parseFloat((totalSum + finalValue).toFixed(2));
+
+    resultDiv.innerHTML = finalValue + "<span class='sub-result'>(" + baseVal + " × " + multText + "배)</span>";
 
     const li = document.createElement('li');
-    li.textContent = "당첨 숫자: " + displayValue;
+    li.textContent = baseVal + " × " + multText + "배 = " + finalValue;
     list.prepend(li);
 
     btn.disabled = false;
+    endBtn.disabled = false;
+    baseInput.disabled = false;
+  }, 1000);
+});
+
+endBtn.addEventListener('click', function() {
+  if (totalCount === 0) {
+    alert("아직 진행한 뽑기 기록이 없습니다.");
+    return;
+  }
+
+  btn.disabled = true;
+  endBtn.disabled = true;
+  baseInput.disabled = true;
+  box.textContent = "🏆";
+
+  let secondsLeft = 5;
+
+  function renderSummary() {
+    resultDiv.innerHTML = 
+      "총 결과: " + totalSum +
+      "<span class='sub-result'>(총 " + totalCount + "회 뽑기 완료)</span>" +
+      "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
+  }
+
+  renderSummary();
+
+  const timer = setInterval(function() {
+    secondsLeft -= 1;
+    if (secondsLeft > 0) {
+      renderSummary();
+    } else {
+      clearInterval(timer);
+      totalCount = 0;
+      totalSum = 0;
+      baseInput.value = 5;
+      box.textContent = "📦";
+      resultDiv.textContent = "숫자를 적고 눌러주세요";
+      list.innerHTML = "";
+      
+      btn.disabled = false;
+      endBtn.disabled = false;
+      baseInput.disabled = false;
+    }
   }, 1000);
 });
 </script>
