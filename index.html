@@ -11,6 +11,7 @@ body { font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: 
 .input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold; }
 .input-group input { width: 100%; padding: 10px; font-size: 18px; text-align: center; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-weight: bold; }
 .input-group input:focus { border-color: #4f46e5; outline: none; }
+.input-group input:disabled { background-color: #f3f4f6; color: #555; }
 .box { font-size: 85px; margin: 15px 0; user-select: none; }
 .box.shake { animation: shake 0.5s infinite; }
 @keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }
@@ -34,7 +35,7 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
   <h2>🎲 배수 랜덤박스</h2>
   
   <div class="input-group">
-    <label for="baseNumber">기본 숫자 입력 (최대 50)</label>
+    <label for="baseNumber" id="inputLabel">시작 숫자 입력 (최대 50)</label>
     <input type="number" id="baseNumber" value="5" min="0" max="50" placeholder="숫자 입력 (최대 50)">
   </div>
 
@@ -61,27 +62,31 @@ const box = document.getElementById('box');
 const resultDiv = document.getElementById('result');
 const list = document.getElementById('historyList');
 const baseInput = document.getElementById('baseNumber');
+const inputLabel = document.getElementById('inputLabel');
 
 let totalCount = 0;
-let totalSum = 0;
+let currentValue = 0;
 
 btn.addEventListener('click', function() {
-  let baseVal = parseFloat(baseInput.value);
-  
-  if (isNaN(baseVal)) {
-    alert("먼저 기본 숫자를 입력해주세요!");
-    baseInput.focus();
-    return;
-  }
+  if (totalCount === 0) {
+    let startVal = parseFloat(baseInput.value);
+    
+    if (isNaN(startVal)) {
+      alert("먼저 시작 숫자를 입력해주세요!");
+      baseInput.focus();
+      return;
+    }
 
-  if (baseVal > 50) {
-    alert("최대 50까지만 입력할 수 있습니다. 50으로 자동 변경됩니다.");
-    baseVal = 50;
-    baseInput.value = 50;
-  } else if (baseVal < 0) {
-    alert("0 이상의 숫자를 입력해주세요.");
-    baseVal = 0;
-    baseInput.value = 0;
+    if (startVal > 50) {
+      alert("시작 숫자는 최대 50까지만 입력할 수 있습니다. 50으로 자동 변경됩니다.");
+      startVal = 50;
+      baseInput.value = 50;
+    } else if (startVal < 0) {
+      alert("0 이상의 숫자를 입력해주세요.");
+      startVal = 0;
+      baseInput.value = 0;
+    }
+    currentValue = startVal;
   }
 
   btn.disabled = true;
@@ -99,21 +104,22 @@ btn.addEventListener('click', function() {
     const pickedMultiplier = multipliers[randomIndex];
     const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
     
-    const finalRaw = baseVal * pickedMultiplier;
-    const finalValue = Number.isInteger(finalRaw) ? finalRaw : parseFloat(finalRaw.toFixed(2));
+    const prevValue = currentValue;
+    const finalRaw = prevValue * pickedMultiplier;
+    currentValue = Number.isInteger(finalRaw) ? finalRaw : parseFloat(finalRaw.toFixed(2));
 
     totalCount += 1;
-    totalSum = parseFloat((totalSum + finalValue).toFixed(2));
+    baseInput.value = currentValue;
+    inputLabel.textContent = "현재 누적 숫자 (" + totalCount + "회차)";
 
-    resultDiv.innerHTML = finalValue + "<span class='sub-result'>(" + baseVal + " × " + multText + "배)</span>";
+    resultDiv.innerHTML = currentValue + "<span class='sub-result'>(" + prevValue + " × " + multText + "배)</span>";
 
     const li = document.createElement('li');
-    li.textContent = baseVal + " × " + multText + "배 = " + finalValue;
+    li.textContent = totalCount + "회차: " + prevValue + " × " + multText + "배 = " + currentValue;
     list.prepend(li);
 
     btn.disabled = false;
     endBtn.disabled = false;
-    baseInput.disabled = false;
   }, 1000);
 });
 
@@ -132,8 +138,8 @@ endBtn.addEventListener('click', function() {
 
   function renderSummary() {
     resultDiv.innerHTML = 
-      "총 결과: " + totalSum +
-      "<span class='sub-result'>(총 " + totalCount + "회 뽑기 완료)</span>" +
+      "최종 결과: " + currentValue +
+      "<span class='sub-result'>(총 " + totalCount + "회 연속 뽑기 완료)</span>" +
       "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
   }
 
@@ -146,8 +152,9 @@ endBtn.addEventListener('click', function() {
     } else {
       clearInterval(timer);
       totalCount = 0;
-      totalSum = 0;
+      currentValue = 0;
       baseInput.value = 5;
+      inputLabel.textContent = "시작 숫자 입력 (최대 50)";
       box.textContent = "📦";
       resultDiv.textContent = "숫자를 적고 눌러주세요";
       list.innerHTML = "";
