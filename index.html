@@ -3,15 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>연속 배수 랜덤박스</title>
+<title>배수 랜덤박스</title>
 <style>
 body { font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f0f2f5; }
 .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 320px; }
 .input-group { margin-bottom: 15px; }
 .input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold; }
-.input-group input { width: 100%; padding: 10px; font-size: 20px; text-align: center; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-weight: bold; color: #111; }
-.input-group input:focus { border-color: #4f46e5; outline: none; }
-.input-group input:disabled { background-color: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
+.input-row { display: flex; align-items: center; gap: 8px; }
+.input-row input { flex: 1; padding: 10px; font-size: 20px; text-align: center; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-weight: bold; color: #111; width: 100%; }
+.input-row input:focus { border-color: #4f46e5; outline: none; }
+.input-row input:disabled { background-color: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
+.initial-badge { display: none; background-color: #f3f4f6; border: 2px solid #e5e7eb; color: #374151; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: bold; white-space: nowrap; }
 .box { font-size: 85px; margin: 15px 0; user-select: none; }
 .box.shake { animation: shake 0.5s infinite; }
 @keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }
@@ -23,7 +25,8 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
 .end-btn:hover { background-color: #dc2626; }
 .end-btn:disabled { background-color: #fca5a5; }
 .result { margin-top: 20px; font-size: 26px; font-weight: bold; color: #4f46e5; min-height: 55px; line-height: 1.4; }
-.sub-result { font-size: 15px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
+.jackpot { color: #d97706; font-size: 24px; }
+.sub-result { font-size: 14px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
 .countdown-text { font-size: 13px; color: #ef4444; font-weight: bold; display: block; margin-top: 6px; }
 .history { margin-top: 20px; text-align: left; font-size: 13px; color: #666; border-top: 1px solid #eee; padding-top: 15px; max-height: 150px; overflow-y: auto; }
 .history ul { padding-left: 18px; margin: 5px 0 0 0; }
@@ -32,11 +35,14 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
 </head>
 <body>
 <div class="container">
-  <h2>🎲 연속 배수 랜덤박스</h2>
+  <h2>🎲 배수 랜덤박스</h2>
   
   <div class="input-group">
     <label for="baseNumber" id="inputLabel">시작 숫자 입력 (최대 50)</label>
-    <input type="number" id="baseNumber" value="5" min="0" max="50" placeholder="숫자 입력 (최대 50)">
+    <div class="input-row">
+      <input type="number" id="baseNumber" value="5" min="0" max="50" placeholder="숫자 입력">
+      <span id="initialBadge" class="initial-badge">적은 수: 5</span>
+    </div>
   </div>
 
   <div id="box" class="box">📦</div>
@@ -63,9 +69,11 @@ const resultDiv = document.getElementById('result');
 const list = document.getElementById('historyList');
 const baseInput = document.getElementById('baseNumber');
 const inputLabel = document.getElementById('inputLabel');
+const initialBadge = document.getElementById('initialBadge');
 
 let roundCount = 0;
 let currentScore = 0;
+let sideNumber = 5;
 
 btn.addEventListener('click', function() {
   if (roundCount === 0) {
@@ -86,7 +94,11 @@ btn.addEventListener('click', function() {
       initialVal = 0;
       baseInput.value = 0;
     }
+    sideNumber = initialVal;
     currentScore = initialVal;
+    
+    initialBadge.textContent = "적은 수: " + sideNumber;
+    initialBadge.style.display = "inline-block";
   }
 
   btn.disabled = true;
@@ -98,25 +110,58 @@ btn.addEventListener('click', function() {
 
   setTimeout(function() {
     box.classList.remove('shake');
-    box.textContent = "🎊";
     
-    const randomIndex = Math.floor(Math.random() * multipliers.length);
-    const pickedMultiplier = multipliers[randomIndex];
-    const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
-    
-    const beforeScore = currentScore;
-    const rawResult = beforeScore * pickedMultiplier;
-    currentScore = Number.isInteger(rawResult) ? rawResult : parseFloat(rawResult.toFixed(2));
+    // 0 ~ 100 사이 난수 생성 (0.001 미만이면 0.001% 당첨)
+    const chance = Math.random() * 100;
+    const isCouponWon = chance < 0.001;
 
     roundCount += 1;
-    baseInput.value = currentScore;
-    inputLabel.textContent = "현재 누적 숫자 (" + roundCount + "회차 완료)";
 
-    resultDiv.innerHTML = currentScore + "<span class='sub-result'>(" + beforeScore + " × " + multText + "배)</span>";
+    if (isCouponWon) {
+      box.textContent = "👑";
+      if (roundCount > 1) {
+        sideNumber = parseFloat((sideNumber + 1).toFixed(2));
+        initialBadge.textContent = "적은 수: " + sideNumber;
+      }
+      baseInput.value = currentScore;
+      inputLabel.textContent = "현재 누적 결과 (" + roundCount + "회차)";
 
-    const li = document.createElement('li');
-    li.textContent = roundCount + "회차: " + beforeScore + " × " + multText + "배 = " + currentScore;
-    list.prepend(li);
+      resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(0.001% 초희귀 당첨! / 현재 숫자: " + currentScore + ")</span>";
+
+      const li = document.createElement('li');
+      li.style.color = "#d97706";
+      li.style.fontWeight = "bold";
+      li.textContent = roundCount + "회차: 👑 차곡장 쿠폰 당첨! (현재: " + currentScore + ")";
+      list.prepend(li);
+    } else {
+      box.textContent = "🎊";
+      let formulaText = "";
+
+      if (roundCount === 1) {
+        const randomIndex = Math.floor(Math.random() * multipliers.length);
+        const pickedMultiplier = multipliers[randomIndex];
+        const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
+        
+        const rawResult = sideNumber * pickedMultiplier;
+        currentScore = Number.isInteger(rawResult) ? rawResult : parseFloat(rawResult.toFixed(2));
+        formulaText = sideNumber + " × " + multText + "배";
+      } else {
+        const prevScore = currentScore;
+        currentScore = parseFloat((prevScore + 1).toFixed(2));
+        sideNumber = parseFloat((sideNumber + 1).toFixed(2));
+        initialBadge.textContent = "적은 수: " + sideNumber;
+        formulaText = prevScore + " + 1 (곱셈 없음)";
+      }
+
+      baseInput.value = currentScore;
+      inputLabel.textContent = "현재 누적 결과 (" + roundCount + "회차)";
+
+      resultDiv.innerHTML = currentScore + "<span class='sub-result'>" + formulaText + "</span>";
+
+      const li = document.createElement('li');
+      li.textContent = roundCount + "회차: " + formulaText + " = " + currentScore;
+      list.prepend(li);
+    }
 
     btn.disabled = false;
     endBtn.disabled = false;
@@ -139,7 +184,7 @@ endBtn.addEventListener('click', function() {
   function updateEndScreen() {
     resultDiv.innerHTML = 
       "총 결과값: " + currentScore +
-      "<span class='sub-result'>(총 " + roundCount + "회 연속 진행)</span>" +
+      "<span class='sub-result'>(총 " + roundCount + "회 진행 완료)</span>" +
       "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
   }
 
@@ -153,8 +198,10 @@ endBtn.addEventListener('click', function() {
       clearInterval(countdownTimer);
       roundCount = 0;
       currentScore = 0;
+      sideNumber = 5;
       baseInput.value = 5;
       inputLabel.textContent = "시작 숫자 입력 (최대 50)";
+      initialBadge.style.display = "none";
       box.textContent = "📦";
       resultDiv.textContent = "숫자를 적고 눌러주세요";
       list.innerHTML = "";
