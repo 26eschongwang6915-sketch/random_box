@@ -1,174 +1,162 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>배수 랜덤박스</title>
-<style>
-body { font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f0f2f5; }
-.container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 320px; }
-.input-group { margin-bottom: 15px; }
-.input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold; }
-.input-row { display: flex; align-items: center; gap: 8px; }
-.input-row input { flex: 1; padding: 10px; font-size: 20px; text-align: center; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-weight: bold; color: #111; width: 100%; }
-.input-row input:focus { border-color: #4f46e5; outline: none; }
-.input-row input:disabled { background-color: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
-.side-badge { background-color: #f3f4f6; border: 2px solid #e5e7eb; color: #374151; padding: 10px 14px; border-radius: 10px; font-size: 16px; font-weight: bold; white-space: nowrap; }
-.box { font-size: 85px; margin: 15px 0; user-select: none; }
-.box.shake { animation: shake 0.5s infinite; }
-@keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }
-.btn-group { display: flex; gap: 8px; }
-button { background-color: #4f46e5; color: white; border: none; padding: 12px 16px; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer; flex: 2; }
-button:hover { background-color: #4338ca; }
-button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
-.end-btn { background-color: #ef4444; flex: 1; }
-.end-btn:hover { background-color: #dc2626; }
-.end-btn:disabled { background-color: #fca5a5; }
-.result { margin-top: 20px; font-size: 28px; font-weight: bold; color: #4f46e5; min-height: 55px; line-height: 1.4; }
-.jackpot { color: #d97706; font-size: 24px; }
-.sub-result { font-size: 14px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
-.countdown-text { font-size: 13px; color: #ef4444; font-weight: bold; display: block; margin-top: 6px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>배수 랜덤박스</title>
+  <style>
+    body { font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f0f2f5; }
+    .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 320px; }
+    .input-group { margin-bottom: 15px; }
+    .input-group label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold; }
+    .input-row { display: flex; align-items: center; gap: 8px; }
+    .input-row input { flex: 1; padding: 10px; font-size: 20px; text-align: center; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-weight: bold; color: #111; width: 100%; }
+    .input-row input:focus { border-color: #4f46e5; outline: none; }
+    .input-row input:disabled { background-color: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
+    .side-badge { background-color: #f3f4f6; border: 2px solid #e5e7eb; color: #374151; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: bold; white-space: nowrap; }
+    .box { font-size: 85px; margin: 15px 0; user-select: none; }
+    .box.shake { animation: shake 0.5s infinite; }
+    @keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }
+    .btn-group { display: flex; gap: 8px; }
+    button { background-color: #4f46e5; color: white; border: none; padding: 12px 16px; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer; flex: 2; }
+    button:hover { background-color: #4338ca; }
+    button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
+    .end-btn { background-color: #ef4444; flex: 1; }
+    .end-btn:hover { background-color: #dc2626; }
+    .end-btn:disabled { background-color: #fca5a5; }
+    .result { margin-top: 20px; font-size: 28px; font-weight: bold; color: #4f46e5; min-height: 55px; line-height: 1.4; }
+    .jackpot { color: #d97706; font-size: 24px; }
+    .sub-result { font-size: 14px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
+    .countdown-text { font-size: 13px; color: #ef4444; font-weight: bold; display: block; margin-top: 6px; }
+  </style>
 </head>
 <body>
-<div class="container">
-  <h2>🎲 배수 랜덤박스</h2>
-  
-  <div class="input-group">
-    <label for="baseNumber" id="inputLabel">숫자 입력 (최소 5 ~ 최대 50)</label>
-    <div class="input-row">
-      <input type="number" id="baseNumber" value="5" min="5" max="50" placeholder="5 ~ 50 입력">
-      <span id="sideBadge" class="side-badge">5</span>
+  <div class="container">
+    <h2>🎲 배수 랜덤박스</h2>
+    <div class="input-group">
+      <label for="baseNumber" id="inputLabel">숫자 입력 (최소 5 ~ 최대 50)</label>
+      <div class="input-row">
+        <input type="number" id="baseNumber" value="5" min="5" max="50" placeholder="5 ~ 50 입력">
+        <span id="sideBadge" class="side-badge">시작: 5</span>
+      </div>
     </div>
+    <div id="box" class="box">📦</div>
+    <div class="btn-group">
+      <button type="button" id="drawBtn">박스 열기!</button>
+      <button type="button" id="endBtn" class="end-btn">끝내기</button>
+    </div>
+    <div id="result" class="result">숫자를 적고 눌러주세요</div>
   </div>
 
-  <div id="box" class="box">📦</div>
-  
-  <div class="btn-group">
-    <button type="button" id="drawBtn">박스 열기!</button>
-    <button type="button" id="endBtn" class="end-btn">끝내기</button>
-  </div>
-  
-  <div id="result" class="result">숫자를 적고 눌러주세요</div>
-</div>
+  <script>
+    const multipliers = [0, 0, 0, 0.2, 0.2, 0.2, 0.4, 0.6, 0.6, 0.8, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 1.8, 2.0];
+    const btn = document.getElementById('drawBtn');
+    const endBtn = document.getElementById('endBtn');
+    const box = document.getElementById('box');
+    const resultDiv = document.getElementById('result');
+    const baseInput = document.getElementById('baseNumber');
+    const inputLabel = document.getElementById('inputLabel');
+    const sideBadge = document.getElementById('sideBadge');
 
-<script>
-const multipliers = [0, 0, 0, 0.2, 0.2, 0.2, 0.4, 0.6, 0.6, 0.8, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 1.8, 2.0];
-const btn = document.getElementById('drawBtn');
-const endBtn = document.getElementById('endBtn');
-const box = document.getElementById('box');
-const resultDiv = document.getElementById('result');
-const baseInput = document.getElementById('baseNumber');
-const inputLabel = document.getElementById('inputLabel');
-const sideBadge = document.getElementById('sideBadge');
+    let isStarted = false;
+    let currentValue = 5;
 
-let isStarted = false;
-let currentValue = 5;
-let sideNumber = 5;
+    // 입력창 숫자 변경 시 우측 '시작' 배지도 함께 업데이트
+    baseInput.addEventListener('input', function() {
+      if (!isStarted) {
+        sideBadge.textContent = "시작: " + (baseInput.value || 5);
+      }
+    });
 
-btn.addEventListener('click', function() {
-  if (!isStarted) {
-    let initialVal = parseFloat(baseInput.value);
-    
-    if (isNaN(initialVal) || initialVal < 5) {
-      alert("최소 5 이상의 숫자를 입력해주세요! 5로 자동 변경됩니다.");
-      initialVal = 5;
-      baseInput.value = 5;
-    } else if (initialVal > 50) {
-      alert("최대 50까지만 입력할 수 있습니다. 50으로 자동 변경됩니다.");
-      initialVal = 50;
-      baseInput.value = 50;
-    }
+    btn.addEventListener('click', function() {
+      if (!isStarted) {
+        let initialVal = parseFloat(baseInput.value);
+        if (isNaN(initialVal) || initialVal < 5) {
+          alert("최소 5 이상의 숫자를 입력해주세요! 5로 자동 변경됩니다.");
+          initialVal = 5;
+          baseInput.value = 5;
+        } else if (initialVal > 50) {
+          alert("최대 50까지만 입력할 수 있습니다. 50으로 자동 변경됩니다.");
+          initialVal = 50;
+          baseInput.value = 50;
+        }
+        currentValue = initialVal;
+        sideBadge.textContent = "시작: " + initialVal;
+        isStarted = true;
+      }
 
-    currentValue = initialVal;
-    sideNumber = 5;
-    sideBadge.textContent = sideNumber;
-    isStarted = true;
-  } else {
-    sideNumber += 1;
-    sideBadge.textContent = sideNumber;
-  }
+      btn.disabled = true;
+      endBtn.disabled = true;
+      baseInput.disabled = true;
+      box.textContent = "🎁";
+      box.classList.add('shake');
+      resultDiv.innerHTML = "<span style='font-size:20px;'>두근두근...</span>";
 
-  btn.disabled = true;
-  endBtn.disabled = true;
-  baseInput.disabled = true;
-  box.textContent = "🎁";
-  box.classList.add('shake');
-  resultDiv.innerHTML = "<span style='font-size:20px;'>두근두근...</span>";
+      setTimeout(function() {
+        box.classList.remove('shake');
+        const chance = Math.random() * 100;
+        const isCouponWon = chance < 0.001;
+        inputLabel.textContent = "현재 숫자";
 
-  setTimeout(function() {
-    box.classList.remove('shake');
-    
-    const chance = Math.random() * 100;
-    const isCouponWon = chance < 0.001;
+        if (isCouponWon) {
+          box.textContent = "👑";
+          baseInput.value = currentValue;
+          resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(곱셈 제외)</span>";
+        } else {
+          box.textContent = "🎊";
+          const randomIndex = Math.floor(Math.random() * multipliers.length);
+          const pickedMultiplier = multipliers[randomIndex];
+          const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
+          
+          const prevValue = currentValue;
+          const rawResult = prevValue * pickedMultiplier;
+          currentValue = Number.isInteger(rawResult) ? rawResult : parseFloat(rawResult.toFixed(2));
+          
+          baseInput.value = currentValue;
+          resultDiv.innerHTML = currentValue + "<span class='sub-result'>(" + prevValue + " × " + multText + "배)</span>";
+        }
 
-    inputLabel.textContent = "현재 숫자";
+        btn.disabled = false;
+        endBtn.disabled = false;
+      }, 1000);
+    });
 
-    if (isCouponWon) {
-      box.textContent = "👑";
-      baseInput.value = currentValue;
-      resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(곱셈 제외)</span>";
-    } else {
-      box.textContent = "🎊";
-      const randomIndex = Math.floor(Math.random() * multipliers.length);
-      const pickedMultiplier = multipliers[randomIndex];
-      const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
-      
-      const prevValue = currentValue;
-      const rawResult = prevValue * pickedMultiplier;
-      currentValue = Number.isInteger(rawResult) ? rawResult : parseFloat(rawResult.toFixed(2));
-      baseInput.value = currentValue;
+    endBtn.addEventListener('click', function() {
+      if (!isStarted) {
+        alert("아직 진행한 뽑기가 없습니다.");
+        return;
+      }
 
-      resultDiv.innerHTML = currentValue + "<span class='sub-result'>(" + prevValue + " × " + multText + "배)</span>";
-    }
+      btn.disabled = true;
+      endBtn.disabled = true;
+      baseInput.disabled = true;
+      box.textContent = "🏆";
 
-    btn.disabled = false;
-    endBtn.disabled = false;
-  }, 1000);
-});
+      let secondsLeft = 5;
+      function updateEndScreen() {
+        resultDiv.innerHTML = "결과값: " + currentValue + "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
+      }
 
-endBtn.addEventListener('click', function() {
-  if (!isStarted) {
-    alert("아직 진행한 뽑기가 없습니다.");
-    return;
-  }
-
-  btn.disabled = true;
-  endBtn.disabled = true;
-  baseInput.disabled = true;
-  box.textContent = "🏆";
-
-  let secondsLeft = 5;
-
-  function updateEndScreen() {
-    resultDiv.innerHTML = 
-      "결과값: " + currentValue +
-      "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
-  }
-
-  updateEndScreen();
-
-  const countdownTimer = setInterval(function() {
-    secondsLeft -= 1;
-    if (secondsLeft > 0) {
       updateEndScreen();
-    } else {
-      clearInterval(countdownTimer);
-      isStarted = false;
-      currentValue = 5;
-      sideNumber = 5;
-      baseInput.value = 5;
-      sideBadge.textContent = 5;
-      inputLabel.textContent = "숫자 입력 (최소 5 ~ 최대 50)";
-      box.textContent = "📦";
-      resultDiv.textContent = "숫자를 적고 눌러주세요";
-      
-      btn.disabled = false;
-      endBtn.disabled = false;
-      baseInput.disabled = false;
-    }
-  }, 1000);
-});
-</script>
+      const countdownTimer = setInterval(function() {
+        secondsLeft -= 1;
+        if (secondsLeft > 0) {
+          updateEndScreen();
+        } else {
+          clearInterval(countdownTimer);
+          isStarted = false;
+          currentValue = 5;
+          baseInput.value = 5;
+          sideBadge.textContent = "시작: 5";
+          inputLabel.textContent = "숫자 입력 (최소 5 ~ 최대 50)";
+          box.textContent = "📦";
+          resultDiv.textContent = "숫자를 적고 눌러주세요";
+          btn.disabled = false;
+          endBtn.disabled = false;
+          baseInput.disabled = false;
+        }
+      }, 1000);
+    });
+  </script>
 </body>
 </html>
