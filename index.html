@@ -60,11 +60,13 @@
 
     let isStarted = false;
     let currentValue = 5;
+    let sideNumber = 5;
 
-    // 입력창 숫자 변경 시 우측 '시작' 배지도 함께 업데이트
+    // 시작 전 숫자를 입력할 때마다 우측 배지에도 실시간으로 반영
     baseInput.addEventListener('input', function() {
       if (!isStarted) {
-        sideBadge.textContent = "시작: " + (baseInput.value || 5);
+        const val = parseFloat(baseInput.value);
+        sideBadge.textContent = "시작: " + (isNaN(val) ? 5 : val);
       }
     });
 
@@ -81,9 +83,13 @@
           baseInput.value = 50;
         }
         currentValue = initialVal;
-        sideBadge.textContent = "시작: " + initialVal;
+        sideNumber = initialVal;
         isStarted = true;
       }
+
+      // 처음 입력한 숫자에서 돌릴 때마다 1씩 증가
+      sideNumber += 1;
+      sideBadge.textContent = "시작: " + sideNumber;
 
       btn.disabled = true;
       endBtn.disabled = true;
@@ -146,6 +152,7 @@
           clearInterval(countdownTimer);
           isStarted = false;
           currentValue = 5;
+          sideNumber = 5;
           baseInput.value = 5;
           sideBadge.textContent = "시작: 5";
           inputLabel.textContent = "숫자 입력 (최소 5 ~ 최대 50)";
