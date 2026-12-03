@@ -28,9 +28,6 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
 .jackpot { color: #d97706; font-size: 24px; }
 .sub-result { font-size: 14px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
 .countdown-text { font-size: 13px; color: #ef4444; font-weight: bold; display: block; margin-top: 6px; }
-.history { margin-top: 20px; text-align: left; font-size: 13px; color: #666; border-top: 1px solid #eee; padding-top: 15px; max-height: 150px; overflow-y: auto; }
-.history ul { padding-left: 18px; margin: 5px 0 0 0; }
-.history li { margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -53,11 +50,6 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
   </div>
   
   <div id="result" class="result">숫자를 적고 눌러주세요</div>
-  
-  <div class="history">
-    <strong>📜 뽑기 기록</strong>
-    <ul id="historyList"></ul>
-  </div>
 </div>
 
 <script>
@@ -66,17 +58,16 @@ const btn = document.getElementById('drawBtn');
 const endBtn = document.getElementById('endBtn');
 const box = document.getElementById('box');
 const resultDiv = document.getElementById('result');
-const list = document.getElementById('historyList');
 const baseInput = document.getElementById('baseNumber');
 const inputLabel = document.getElementById('inputLabel');
 const sideBadge = document.getElementById('sideBadge');
 
-let roundCount = 0;
+let isStarted = false;
 let currentValue = 5;
 let sideNumber = 5;
 
 btn.addEventListener('click', function() {
-  if (roundCount === 0) {
+  if (!isStarted) {
     let initialVal = parseFloat(baseInput.value);
     
     if (isNaN(initialVal) || initialVal < 5) {
@@ -92,6 +83,10 @@ btn.addEventListener('click', function() {
     currentValue = initialVal;
     sideNumber = 5;
     sideBadge.textContent = sideNumber;
+    isStarted = true;
+  } else {
+    sideNumber += 1;
+    sideBadge.textContent = sideNumber;
   }
 
   btn.disabled = true;
@@ -104,28 +99,15 @@ btn.addEventListener('click', function() {
   setTimeout(function() {
     box.classList.remove('shake');
     
-    if (roundCount > 0) {
-      sideNumber += 1;
-      sideBadge.textContent = sideNumber;
-    }
-
     const chance = Math.random() * 100;
     const isCouponWon = chance < 0.001;
 
-    roundCount += 1;
-    inputLabel.textContent = "현재 숫자 (" + roundCount + "회차 완료)";
+    inputLabel.textContent = "현재 숫자";
 
     if (isCouponWon) {
       box.textContent = "👑";
       baseInput.value = currentValue;
-
-      resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(0.001% 당첨 / 곱셈 없음)</span>";
-
-      const li = document.createElement('li');
-      li.style.color = "#d97706";
-      li.style.fontWeight = "bold";
-      li.textContent = roundCount + "회차 [" + sideNumber + "]: 👑 차곡장 쿠폰 당첨! (현재: " + currentValue + ")";
-      list.prepend(li);
+      resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(곱셈 제외)</span>";
     } else {
       box.textContent = "🎊";
       const randomIndex = Math.floor(Math.random() * multipliers.length);
@@ -137,12 +119,7 @@ btn.addEventListener('click', function() {
       currentValue = Number.isInteger(rawResult) ? rawResult : parseFloat(rawResult.toFixed(2));
       baseInput.value = currentValue;
 
-      const formulaText = prevValue + " × " + multText + "배";
-      resultDiv.innerHTML = currentValue + "<span class='sub-result'>(" + formulaText + ")</span>";
-
-      const li = document.createElement('li');
-      li.textContent = roundCount + "회차 [" + sideNumber + "]: " + formulaText + " = " + currentValue;
-      list.prepend(li);
+      resultDiv.innerHTML = currentValue + "<span class='sub-result'>(" + prevValue + " × " + multText + "배)</span>";
     }
 
     btn.disabled = false;
@@ -151,7 +128,7 @@ btn.addEventListener('click', function() {
 });
 
 endBtn.addEventListener('click', function() {
-  if (roundCount === 0) {
+  if (!isStarted) {
     alert("아직 진행한 뽑기가 없습니다.");
     return;
   }
@@ -165,8 +142,7 @@ endBtn.addEventListener('click', function() {
 
   function updateEndScreen() {
     resultDiv.innerHTML = 
-      "최종 결과: " + currentValue +
-      "<span class='sub-result'>(총 " + roundCount + "회 완료)</span>" +
+      "결과값: " + currentValue +
       "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
   }
 
@@ -178,7 +154,7 @@ endBtn.addEventListener('click', function() {
       updateEndScreen();
     } else {
       clearInterval(countdownTimer);
-      roundCount = 0;
+      isStarted = false;
       currentValue = 5;
       sideNumber = 5;
       baseInput.value = 5;
@@ -186,7 +162,6 @@ endBtn.addEventListener('click', function() {
       inputLabel.textContent = "숫자 입력 (최소 5 ~ 최대 50)";
       box.textContent = "📦";
       resultDiv.textContent = "숫자를 적고 눌러주세요";
-      list.innerHTML = "";
       
       btn.disabled = false;
       endBtn.disabled = false;
