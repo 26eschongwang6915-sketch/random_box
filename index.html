@@ -24,7 +24,7 @@ button:disabled { background-color: #a5b4fc; cursor: not-allowed; }
 .end-btn { background-color: #ef4444; flex: 1; }
 .end-btn:hover { background-color: #dc2626; }
 .end-btn:disabled { background-color: #fca5a5; }
-.result { margin-top: 20px; font-size: 26px; font-weight: bold; color: #4f46e5; min-height: 55px; line-height: 1.4; }
+.result { margin-top: 20px; font-size: 28px; font-weight: bold; color: #4f46e5; min-height: 55px; line-height: 1.4; }
 .jackpot { color: #d97706; font-size: 24px; }
 .sub-result { font-size: 14px; color: #666; font-weight: normal; display: block; margin-top: 4px; }
 .countdown-text { font-size: 13px; color: #ef4444; font-weight: bold; display: block; margin-top: 6px; }
@@ -72,9 +72,9 @@ const inputLabel = document.getElementById('inputLabel');
 const sideBadge = document.getElementById('sideBadge');
 
 let roundCount = 0;
-let totalSum = 0;
 let fixedBaseNumber = 5;
 let sideNumber = 5;
+let lastResultText = "-";
 
 btn.addEventListener('click', function() {
   if (roundCount === 0) {
@@ -114,18 +114,18 @@ btn.addEventListener('click', function() {
     const isCouponWon = chance < 0.001;
 
     roundCount += 1;
+    inputLabel.textContent = "고정 기준 숫자 (" + roundCount + "회차 완료)";
 
     if (isCouponWon) {
       box.textContent = "👑";
-      inputLabel.textContent = "총 누적 합계 (" + roundCount + "회차)";
-      baseInput.value = totalSum;
+      lastResultText = "차곡장 쿠폰 당첨";
 
-      resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(0.001% 초희귀 당첨! / 곱셈 제외)</span>";
+      resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(0.001% 초희귀 당첨! / 곱셈 없음)</span>";
 
       const li = document.createElement('li');
       li.style.color = "#d97706";
       li.style.fontWeight = "bold";
-      li.textContent = roundCount + "회차 [옆수:" + sideNumber + "]: 👑 차곡장 쿠폰 당첨! (누적: " + totalSum + ")";
+      li.textContent = roundCount + "회차 [옆수:" + sideNumber + "]: 👑 차곡장 쿠폰 당첨!";
       list.prepend(li);
     } else {
       box.textContent = "🎊";
@@ -135,16 +135,13 @@ btn.addEventListener('click', function() {
       
       const rawResult = fixedBaseNumber * pickedMultiplier;
       const pickedValue = Number.isInteger(rawResult) ? rawResult : parseFloat(rawResult.toFixed(2));
-      
-      totalSum = parseFloat((totalSum + pickedValue).toFixed(2));
-      baseInput.value = totalSum;
-      inputLabel.textContent = "총 누적 합계 (" + roundCount + "회차)";
+      lastResultText = pickedValue;
 
       const formulaText = fixedBaseNumber + " × " + multText + "배";
-      resultDiv.innerHTML = pickedValue + "<span class='sub-result'>(" + formulaText + " / 누적: " + totalSum + ")</span>";
+      resultDiv.innerHTML = pickedValue + "<span class='sub-result'>(" + formulaText + ")</span>";
 
       const li = document.createElement('li');
-      li.textContent = roundCount + "회차 [옆수:" + sideNumber + "]: " + formulaText + " = " + pickedValue + " (누적: " + totalSum + ")";
+      li.textContent = roundCount + "회차 [옆수:" + sideNumber + "]: " + formulaText + " = " + pickedValue;
       list.prepend(li);
     }
 
@@ -168,8 +165,8 @@ endBtn.addEventListener('click', function() {
 
   function updateEndScreen() {
     resultDiv.innerHTML = 
-      "총 결과값: " + totalSum +
-      "<span class='sub-result'>(최종 옆수 " + sideNumber + " / 총 " + roundCount + "회 완료)</span>" +
+      "마지막 결과: " + lastResultText +
+      "<span class='sub-result'>(최종 옆수 " + sideNumber + " / 총 " + roundCount + "회 진행)</span>" +
       "<span class='countdown-text'>" + secondsLeft + "초 후 처음 화면으로 돌아갑니다...</span>";
   }
 
@@ -182,9 +179,9 @@ endBtn.addEventListener('click', function() {
     } else {
       clearInterval(countdownTimer);
       roundCount = 0;
-      totalSum = 0;
       fixedBaseNumber = 5;
       sideNumber = 5;
+      lastResultText = "-";
       baseInput.value = 5;
       sideBadge.textContent = 5;
       inputLabel.textContent = "시작 숫자 입력 (최소 5 ~ 최대 50)";
