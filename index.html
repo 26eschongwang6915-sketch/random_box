@@ -168,7 +168,25 @@
   </div>
 
   <script>
-    const multipliers = [0, 0, 0, 0.2, 0.2, 0.2, 0.4, 0.6, 0.6, 0.8, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 1.8, 2.0];
+    // ==========================================
+    // [확률 설정 영역] 1.0 이하는 2개, 나머지는 1개 (총 17개)
+    // ==========================================
+    const COUPON_PROBABILITY = 0.001; // 차곡장 쿠폰 당첨 확률 (%)
+
+    const MULTIPLIER_TABLE = [
+      { value: 0.0, count: 2 }, // 0배 (11.76%)
+      { value: 0.2, count: 2 }, // 0.2배 (11.76%)
+      { value: 0.4, count: 2 }, // 0.4배 (11.76%)
+      { value: 0.6, count: 2 }, // 0.6배 (11.76%)
+      { value: 0.8, count: 2 }, // 0.8배 (11.76%)
+      { value: 1.0, count: 2 }, // 1.0배 (11.76%)
+      { value: 1.2, count: 1 }, // 1.2배 (5.88%)
+      { value: 1.4, count: 1 }, // 1.4배 (5.88%)
+      { value: 1.6, count: 1 }, // 1.6배 (5.88%)
+      { value: 1.8, count: 1 }, // 1.8배 (5.88%)
+      { value: 2.0, count: 1 }  // 2.0배 (5.88%)
+    ];
+    // ==========================================
 
     const btn = document.getElementById('drawBtn');
     const endBtn = document.getElementById('endBtn');
@@ -182,7 +200,18 @@
     let currentValue = 5;
     let sideNumber = 5;
 
-    // 시작 전 숫자 입력 시 우측 배지 실시간 동기화
+    function pickWeightedMultiplier() {
+      const totalCount = MULTIPLIER_TABLE.reduce((sum, item) => sum + item.count, 0);
+      let random = Math.random() * totalCount;
+      for (const item of MULTIPLIER_TABLE) {
+        if (random < item.count) {
+          return item.value;
+        }
+        random -= item.count;
+      }
+      return MULTIPLIER_TABLE[MULTIPLIER_TABLE.length - 1].value;
+    }
+
     baseInput.addEventListener('input', function() {
       if (!isStarted) {
         const val = parseFloat(baseInput.value);
@@ -190,7 +219,6 @@
       }
     });
 
-    // 박스 열기 버튼 클릭
     btn.addEventListener('click', function() {
       if (!isStarted) {
         let initialVal = parseFloat(baseInput.value);
@@ -222,7 +250,7 @@
       setTimeout(function() {
         box.classList.remove('shake');
         const chance = Math.random() * 100;
-        const isCouponWon = chance < 0.001;
+        const isCouponWon = chance < COUPON_PROBABILITY;
         inputLabel.textContent = "현재 숫자";
 
         if (isCouponWon) {
@@ -231,8 +259,7 @@
           resultDiv.innerHTML = "<span class='jackpot'>🎉 차곡장 쿠폰 당첨!</span><span class='sub-result'>(곱셈 제외)</span>";
         } else {
           box.textContent = "🎊";
-          const randomIndex = Math.floor(Math.random() * multipliers.length);
-          const pickedMultiplier = multipliers[randomIndex];
+          const pickedMultiplier = pickWeightedMultiplier();
           const multText = pickedMultiplier === 0 ? "0" : pickedMultiplier.toFixed(1);
 
           const prevValue = currentValue;
@@ -248,7 +275,6 @@
       }, 1000);
     });
 
-    // 끝내기 버튼 클릭
     endBtn.addEventListener('click', function() {
       if (!isStarted) {
         alert("아직 진행한 뽑기가 없습니다.");
@@ -289,4 +315,3 @@
   </script>
 </body>
 </html>
- 
