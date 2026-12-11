@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>하이 & 로우 게임 (끝내기/초기화)</title>
+  <style>
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      background-color: #1a1a2e;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .game-box {
+      background-color: #16213e;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      width: 340px;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #a2a8d3;
+      margin-bottom: 10px;
+    }
+    .streak-info {
+      font-size: 13px;
+      color: #4ecca3;
+      margin-bottom: 15px;
+    }
+    .bet-control {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 15px;
+      justify-content: center;
+    }
+    .bet-control input {
+      width: 110px;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #4ecca3;
+      background-color: #0f3460;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: right;
+    }
+    .bet-control input:disabled {
+      opacity: 0.5;
+      border-color: #555;
+    }
+    .btn-small {
+      flex: none;
+      padding: 8px 12px;
+      font-size: 13px;
+      background-color: #533483;
+      color: white;
+    }
+    .btn-start {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 14px;
+      background-color: #ffd700;
+      color: #1a1a2e;
+    }
+    .card {
+      background-color: #ffffff;
+      color: #1a1a2e;
+      font-size: 64px;
+      font-weight: bold;
+      width: 120px;
+      height: 170px;
+      line-height: 170px;
+      border-radius: 12px;
+      margin: 0 auto 20px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .message {
+      height: 24px;
+      margin-bottom: 20px;
+      font-weight: bold;
+      color: #ffd700;
+      font-size: 14px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover:not(:disabled) { opacity: 0.85; }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-high { background-color: #e94560; color: white; }
+    .btn-low { background-color: #0f3460; color: white; border: 1px solid #4ecca3; }
+    .btn-stop { background-color: #4ecca3; color: #1a1a2e; width: 100%; margin-bottom: 10px; }
+    .btn-quit { background-color: #393e46; color: #eeeeee; width: 100%; font-size: 14px; padding: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="game-box">
+  <div class="stats">
+    <span>보유 점수: <strong id="total-score">1000</strong></span>
+    <span>누적 배당: <strong id="current-pot">0</strong></span>
+  </div>
+  <div class="streak-info">
+    현재 <strong id="streak-count">0</strong>연승 (다음 성공 시 <strong id="next-mult">1.1</strong>배)
+  </div>
+
+  <!-- 베팅 금액 입력 영역 -->
+  <div class="bet-control">
+    <input type="number" id="bet-input" value="100" min="1" placeholder="베팅 금액">
+    <button class="btn-small" id="btn-allin" onclick="setAllIn()">올인</button>
+    <button class="btn-start" id="btn-start" onclick="startRound()">베팅 시작</button>
+  </div>
+
+  <div class="card" id="card-number">?</div>
+  <div class="message" id="message">베팅 금액을 입력하고 시작하세요!</div>
+
+  <div class="btn-group">
+    <button class="btn-high" id="btn-high" onclick="guess('high')" disabled>HIGH ▲</button>
+    <button class="btn-low" id="btn-low" onclick="guess('low')" disabled>LOW ▼</button>
+  </div>
+  <button class="btn-stop" id="btn-stop" onclick="cashOut()" disabled>점수 챙기기 (STOP)</button>
+  <button class="btn-quit" id="btn-quit" onclick="quitGame()">게임 끝내기 (초기화)</button>
+</div>
+
+<script>
+  let totalScore = 1000;
+  let currentPot = 0;
+  let streak = 0;
+  let currentNumber = 0;
+  let isPlaying = false;
+  let resetTimer = null;
+
+  const cardEl = document.getElementById('card-number');
+  const totalEl = document.getElementById('total-score');
+  const potEl = document.getElementById('current-pot');
+  const streakEl = document.getElementById('streak-count');
+  const nextMultEl = document.getElementById('next-mult');
+  const msgEl = document.getElementById('message');
+
+  const betInput = document.getElementById('bet-input');
+  const btnAllin = document.getElementById('btn-allin');
+  const btnStart = document.getElementById('btn-start');
+  const btnHigh = document.getElementById('btn-high');
+  const btnLow = document.getElementById('btn-low');
+  const btnStop = document.getElementById('btn-stop');
+  const btnQuit = document.getElementById('btn-quit');
+
+  updateUI();
+
+  function getRandomNumber() {
+    return Math.floor(Math.random() * 10) + 1;
+  }
+
+  function setAllIn() {
+    if (!isPlaying && totalScore > 0) {
+      betInput.value = totalScore;
+    }
+  }
+
+  function startRound() {
+    const bet = parseInt(betInput.value, 10);
+
+    if (isNaN(bet) || bet <= 0) {
+      msgEl.style.color = '#e94560';
+      msgEl.textContent = '1점 이상의 올바른 금액을 입력하세요.';
+      return;
+    }
+    if (bet > totalScore) {
+      msgEl.style.color = '#e94560';
+      msgEl.textContent = '보유 점수보다 많이 베팅할 수 없습니다.';
+      return;
+    }
+
+    totalScore -= bet;
+    currentPot = bet;
+    streak = 0;
+    isPlaying = true;
+    currentNumber = getRandomNumber();
+
+    cardEl.textContent = currentNumber;
+    msgEl.style.color = '#ffd700';
+    msgEl.textContent = '다음 숫자가 높을까, 낮을까? (1~10)';
+    
+    toggleControls();
+    updateUI();
+  }
+
+  function guess(choice) {
+    if (!isPlaying) return;
+
+    let nextNumber = getRandomNumber();
+    while (nextNumber === currentNumber) {
+      nextNumber = getRandomNumber();
+    }
+
+    const isWin = (choice === 'high' && nextNumber > currentNumber) ||
+                  (choice === 'low' && nextNumber < currentNumber);
+
+    currentNumber = nextNumber;
+    cardEl.textContent = currentNumber;
+
+    if (isWin) {
+      streak++;
+      let multiplier = Number((1 + streak * 0.1).toFixed(1));
+      currentPot = Math.floor(currentPot * multiplier);
+      
+      msgEl.style.color = '#4ecca3';
+      msgEl.textContent = `${streak}연승! 배당이 ${multiplier}배 올랐습니다!`;
+      btnStop.disabled = false;
+    } else {
+      msgEl.style.color = '#e94560';
+      msgEl.textContent = '실패! 베팅한 점수를 모두 잃었습니다.';
+      endRound();
+    }
+    updateUI();
+  }
+
+  function cashOut() {
+    if (!isPlaying || streak === 0) return;
+
+    totalScore += currentPot;
+    msgEl.style.color = '#ffd700';
+    msgEl.textContent = `${currentPot}점을 획득했습니다! 다시 베팅하세요.`;
+    endRound();
+    updateUI();
+  }
+
+  function endRound() {
+    isPlaying = false;
+    currentPot = 0;
+    streak = 0;
+    toggleControls();
+
+    if (totalScore <= 0) {
+      msgEl.style.color = '#e94560';
+      msgEl.textContent = '파산! 끝내기 버튼을 눌러 초기화하세요.';
+      betInput.disabled = true;
+      btnAllin.disabled = true;
+      btnStart.disabled = true;
+    } else if (parseInt(betInput.value, 10) > totalScore) {
+      betInput.value = totalScore;
+    }
+  }
+
+  // 게임 끝내기 및 2초 뒤 전체 초기화
+  function quitGame() {
+    isPlaying = false;
+    
+    // 모든 버튼 및 입력창 일시 잠금
+    betInput.disabled = true;
+    btnAllin.disabled = true;
+    btnStart.disabled = true;
+    btnHigh.disabled = true;
+    btnLow.disabled = true;
+    btnStop.disabled = true;
+    btnQuit.disabled = true;
+
+    const finalScore = totalScore;
+    msgEl.style.color = '#ffd700';
+    msgEl.textContent = `최종 ${finalScore}점으로 종료! 2초 뒤 초기화됩니다...`;
+
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      totalScore = 1000;
+      currentPot = 0;
+      streak = 0;
+      currentNumber = 0;
+
+      betInput.value = 100;
+      cardEl.textContent = '?';
+      msgEl.style.color = '#ffd700';
+      msgEl.textContent = '초기화 완료! 베팅 금액을 입력하고 시작하세요.';
+
+      btnQuit.disabled = false;
+      toggleControls();
+      updateUI();
+    }, 2000);
+  }
+
+  function toggleControls() {
+    betInput.disabled = isPlaying;
+    btnAllin.disabled = isPlaying;
+    btnStart.disabled = isPlaying;
+
+    btnHigh.disabled = !isPlaying;
+    btnLow.disabled = !isPlaying;
+    btnStop.disabled = true;
+  }
+
+  function updateUI() {
+    totalEl.textContent = totalScore;
+    potEl.textContent = currentPot;
+    streakEl.textContent = streak;
+    nextMultEl.textContent = (1 + (streak + 1) * 0.1).toFixed(1);
+  }
+</script>
+
+</body>
+</html>
